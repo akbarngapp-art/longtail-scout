@@ -51,6 +51,28 @@ Pool payloads provide reserves (`reserve_in_usd`), per-window `volume_usd`, per-
 and FDV — everything the scoring formula needs, with token metadata joined from the
 `include=base_token,quote_token` response.
 
+## Live mode
+
+The dashboard (`docs/index.html`) has two data paths:
+
+1. **Snapshot (instant load)** — the page first renders `docs/data.json`, produced
+   server-side by `agent.py` using the **CoinGecko Pro API** (Analyst plan). This is the
+   ranked shortlist of record.
+2. **Semi-live refresh (in-browser)** — every **60 seconds** the page re-fetches the same
+   four Solana feeds from CoinGecko's **public GeckoTerminal API**
+   (`api.geckoterminal.com`, no API key required, CORS-open) and **recomputes the scores
+   in the browser** with a JavaScript port of the exact scoring formula in `agent.py`
+   (verified to produce identical rankings on identical inputs). A pulsing **LIVE** badge
+   and last-updated clock show when live data is on screen; if a refresh fails (rate
+   limit, network), the page keeps the last good data, marks itself as snapshot mode,
+   and retries on the next cycle — it never blanks.
+
+**Why the Pro key stays server-side:** the CoinGecko Pro API key must never be embedded
+in front-end code or a public repo — a leaked key can be revoked and would disqualify
+the entry. So the browser only ever talks to the keyless public API, while the Pro key
+is used exclusively by `agent.py` on the server (read from an env var or a git-ignored
+local file).
+
 ## How it uses Solana
 
 Solana is both the **subject** and the **chain**: every candidate is a Solana pool/token
