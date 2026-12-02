@@ -1,0 +1,11 @@
+# Secrets — never commit the CoinGecko API key
+coingecko_key.txt
+../coingecko_key.txt
+.env
+.env.*
+*.key
+key.txt
+
+# Python noise
+__pycache__/
+*.pyc

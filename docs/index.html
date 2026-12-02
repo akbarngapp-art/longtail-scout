@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long-Tail Scout — Solana Token Triage</title>
+<style>
+  :root{
+    --bg:#0b0f0c; --panel:#12171200; --card:#141a15; --card2:#182018;
+    --line:#243024; --text:#e8f0e8; --muted:#9db09d; --accent:#3ddc68;
+    --accent-dim:#1d5c33; --warn:#ffb020; --bad:#ff5d5d; --mid:#ffd75e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+  header{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:8px}
+  h1{margin:0;font-size:30px;letter-spacing:.2px}
+  h1 .dot{color:var(--accent)}
+  .sub{color:var(--muted);margin-top:6px;font-size:14px;line-height:1.5}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;
+        padding:4px 12px;font-size:12.5px;color:var(--muted)}
+  .chip b{color:var(--text);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:18px}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2));
+        border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .rank{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.08em}
+  .name{font-size:18px;font-weight:700;margin-top:2px;word-break:break-word}
+  .sym{color:var(--accent);font-weight:700}
+  .addr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--muted);
+        word-break:break-all;margin-top:4px}
+  .score{flex:none;text-align:center;border-radius:12px;padding:8px 10px;min-width:64px;
+         font-weight:800;font-size:20px;line-height:1.05;border:1px solid var(--line)}
+  .score small{display:block;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.06em}
+  .s-high{background:#0f2c18;color:#5df08a}
+  .s-mid{background:#2c270f;color:var(--mid)}
+  .s-low{background:#2c1414;color:var(--bad)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:12px;font-size:13px}
+  .stats .k{color:var(--muted)}
+  .stats .v{text-align:right;font-variant-numeric:tabular-nums}
+  .pos{color:#5df08a}.neg{color:var(--bad)}
+  .flags{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+  .flag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;
+        background:#33230a;color:var(--warn);border:1px solid #5c430f}
+  .flag.severe{background:#3a1414;color:var(--bad);border-color:#6b2222}
+  .src{font-size:11px;color:var(--muted);margin-top:8px}
+  .breakdown{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+  .bar-row{display:grid;grid-template-columns:74px 1fr 30px;align-items:center;gap:8px;
+           font-size:11.5px;color:var(--muted);margin-top:4px}
+  .bar{height:6px;background:#0d130d;border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .bar.pen i{background:var(--bad)}
+  section.how{background:var(--card);border:1px solid var(--line);border-radius:14px;
+              padding:18px;margin-top:26px}
+  section.how h2{margin:0 0 8px;font-size:19px}
+  section.how p, section.how li{color:var(--muted);font-size:14px;line-height:1.6}
+  section.how ul{margin:6px 0 0;padding-left:18px}
+  section.how b{color:var(--text)}
+  footer{margin-top:28px;border-top:1px solid var(--line);padding-top:14px;
+         color:var(--muted);font-size:12.5px;line-height:1.6}
+  .err{background:#3a1414;border:1px solid #6b2222;color:#ffb3b3;border-radius:12px;
+       padding:14px;margin-top:18px;font-size:14px}
+  @media (max-width:520px){ h1{font-size:24px} .grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Long-Tail Scout <span class="dot">●</span></h1>
+    <p class="sub">An autonomous scout agent that triages long-tail <b>Solana</b> tokens —
+      ranking trending, brand-new and high-volume pools by liquidity, flow, momentum and
+      risk, using live <b>CoinGecko Onchain API</b> data. Built for the Long Tail Hackathon
+      (Superteam × CoinGecko).</p>
+    <div class="meta" id="meta"><span class="chip">Loading data…</span></div>
+  </header>
+
+  <main id="app"></main>
+
+  <section class="how">
+    <h2>How scoring works</h2>
+    <p>Every candidate pool gets a transparent score from <b>0 to 100</b>. Nothing is a
+       black box — each card shows its own breakdown.</p>
+    <ul>
+      <li><b>Liquidity (0–25)</b> — log scale of pool reserves, $1k → 0, $1M → 25.</li>
+      <li><b>Volume (0–20)</b> — log scale of 24h volume, $10k → 0, $10M → 20.</li>
+      <li><b>Flow balance (0–20)</b> — buy share of 24h transactions; peaks at 55% buys,
+          falls off as flow becomes one-sided.</li>
+      <li><b>Momentum (0–20)</b> — blend of 1h and 6h price change; −50% → 0, 0% → 10, +50% → 20.</li>
+      <li><b>Activity (0–15)</b> — log scale of unique traders in 24h, 10 → 0, 10k → 15.</li>
+      <li><b>Risk penalties</b> — very low liquidity −20 · low liquidity −10 · one-sided flow −15 ·
+          pool &lt;1h old −15 · pool &lt;24h old −10 · 1h move &gt;100% −10 · &lt;50 trades/24h −10.</li>
+    </ul>
+    <p>Candidates come from CoinGecko's Solana trending pools, new pools and top-volume pools.
+       Pools whose base token is SOL, USDC, USDT or another major are excluded — this scout is
+       for the long tail. Scores are a triage aid, not financial advice.</p>
+  </section>
+
+  <footer>
+    Data: CoinGecko API (Onchain / GeckoTerminal data via CoinGecko Pro API) · Network: Solana ·
+    Long-Tail Scout is an entry to the <b>Long Tail Hackathon</b> by Superteam × CoinGecko
+    (December 2026). Scores are computed by an open, deterministic formula — see the project
+    README. Not financial advice.
+  </footer>
+</div>
+
+<script>
+const FLAG_LABELS = {
+  very_low_liquidity: "⚠ Very low liquidity",
+  low_liquidity: "Low liquidity",
+  one_sided_flow: "⚠ One-sided flow",
+  brand_new_pool: "⚠ Brand-new pool (<1h)",
+  new_pool: "New pool (<24h)",
+  extreme_volatility: "⚠ Extreme volatility",
+  low_activity: "Low activity"
+};
+const SEVERE = new Set(["very_low_liquidity","one_sided_flow","brand_new_pool","extreme_volatility"]);
+
+const fmtUSD = n => n == null ? "—" :
+  "$" + Number(n).toLocaleString("en-US",{maximumFractionDigits: n < 1 ? 4 : 0});
+const fmtPct = n => n == null ? "—" :
+  `<span class="${n>=0?"pos":"neg"}">${n>=0?"+":""}${Number(n).toFixed(1)}%</span>`;
+const short = a => a ? a.slice(0,6) + "…" + a.slice(-4) : "—";
+const scoreClass = s => s >= 70 ? "s-high" : (s >= 45 ? "s-mid" : "s-low");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function bar(label, val, max, pen){
+  const pct = Math.max(0, Math.min(100, Math.abs(val) / max * 100));
+  return `<div class="bar-row"><span>${label}</span>
+    <span class="bar${pen?" pen":""}"><i style="width:${pct}%"></i></span>
+    <span>${val}</span></div>`;
+}
+
+function card(t){
+  const b = t.score_breakdown || {};
+  const flags = (t.risk_flags || []).map(f =>
+    `<span class="flag${SEVERE.has(f)?" severe":""}">${FLAG_LABELS[f] || esc(f)}</span>`).join("");
+  return `<article class="card">
+    <div class="card-top">
+      <div>
+        <div class="rank">#${t.rank} · ${esc((t.dex || "").toUpperCase())}</div>
+        <div class="name">${esc(t.token_name)} <span class="sym">$${esc(t.token_symbol)}</span></div>
+        <div class="addr" title="${esc(t.token_address)}">${esc(t.token_address)}</div>
+      </div>
+      <div class="score ${scoreClass(t.score)}">${Number(t.score).toFixed(0)}<small>SCORE</small></div>
+    </div>
+    <div class="stats">
+      <span class="k">Price</span><span class="v">${fmtUSD(t.price_usd)}</span>
+      <span class="k">Liquidity</span><span class="v">${fmtUSD(t.liquidity_usd)}</span>
+      <span class="k">Volume 24h</span><span class="v">${fmtUSD(t.volume_24h_usd)}</span>
+      <span class="k">Change 1h / 24h</span><span class="v">${fmtPct(t.price_change?.h1_pct)} / ${fmtPct(t.price_change?.h24_pct)}</span>
+      <span class="k">Buys / Sells 24h</span><span class="v">${(t.buys_24h??0).toLocaleString()} / ${(t.sells_24h??0).toLocaleString()}</span>
+      <span class="k">Pool age</span><span class="v">${t.pool_age_hours == null ? "—" : t.pool_age_hours < 24 ? t.pool_age_hours.toFixed(1) + " h" : (t.pool_age_hours/24).toFixed(1) + " d"}</span>
+    </div>
+    ${flags ? `<div class="flags">${flags}</div>` : ""}
+    <div class="breakdown">
+      ${bar("Liquidity", b.liquidity ?? 0, 25)}
+      ${bar("Volume", b.volume ?? 0, 20)}
+      ${bar("Flow", b.flow ?? 0, 20)}
+      ${bar("Momentum", b.momentum ?? 0, 20)}
+      ${bar("Activity", b.activity ?? 0, 15)}
+      ${(b.penalties ?? 0) < 0 ? bar("Penalties", b.penalties, 40, true) : ""}
+    </div>
+    <div class="src">Seen in: ${(t.sources || []).map(esc).join(", ")} ·
+      Pool: <span title="${esc(t.pool_address)}">${short(t.pool_address)}</span></div>
+  </article>`;
+}
+
+fetch("data.json")
+  .then(r => { if (!r.ok) throw new Error("data.json not found"); return r.json(); })
+  .then(d => {
+    document.getElementById("meta").innerHTML =
+      `<span class="chip">Updated <b>${esc(d.generated_at)}</b> (UTC)</span>
+       <span class="chip">Network <b>Solana</b></span>
+       <span class="chip"><b>${d.tokens_ranked}</b> tokens ranked</span>
+       <span class="chip"><b>${d.candidate_pools_seen}</b> candidate pools scanned</span>`;
+    document.getElementById("app").innerHTML =
+      `<div class="grid">${(d.tokens || []).map(card).join("")}</div>`;
+  })
+  .catch(e => {
+    document.getElementById("app").innerHTML =
+      `<div class="err">Could not load <b>data.json</b> (${esc(e.message)}).
+       Run <code>python3 agent.py</code> first to generate it, and serve this folder over
+       HTTP (e.g. <code>python3 -m http.server</code>) — fetch() does not work from file://.</div>`;
+  });
+</script>
+</body>
+</html>
