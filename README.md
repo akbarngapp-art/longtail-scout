@@ -8,8 +8,8 @@ candidate token with a transparent, deterministic formula (0–100), flags the r
 publishes a ranked shortlist as a static dashboard.
 
 > Built for the **Long Tail Hackathon** — Superteam × CoinGecko, 1–15 December 2026.
-> Track fit: *Analytics, data & media* / *AI agents* (an agent that researches live
-> CoinGecko data and acts on it by producing a ranked, risk-flagged briefing).
+> Track: **AI Agents** — an autonomous agent that researches live CoinGecko
+> data and acts on it by producing a ranked, risk-flagged briefing.
 
 ---
 
